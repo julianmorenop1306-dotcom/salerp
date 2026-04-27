@@ -5,4 +5,5 @@ const mysqlPool = mysql.createPool({
     password: 'root',
     database: 'db_salerp'
 })
+//Dio mio
 module.exports = mysqlPool
