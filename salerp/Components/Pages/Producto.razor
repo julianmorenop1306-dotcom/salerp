@@ -1,0 +1,160 @@
+@page "/producto"
+@using salerp.DataModel
+@inject HttpClient Http
+@rendermode InteractiveServer
+<h3>Gestión de producto</h3>
+
+@if (!string.IsNullOrEmpty(mensaje))
+{
+    <div class="alert alert-info">
+        @mensaje
+    </div>
+}
+<EditForm Model="@producto" OnValidSubmit="Guardar" FormName="ProductoForm">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="row mb-3">
+        <div class="col"><InputText class="form-control" @bind-Value="producto.nombre" placeholder="Nombre" /></div>
+    </div>
+    
+    <div class="row mb-3">
+        <div class="col"><InputText class="form-control" @bind-Value="producto.descripcion" placeholder="Descripcion" /></div>
+        <div class="col"><InputNumber class="form-control" @bind-Value="producto.precio" placeholder="precio" /></div>
+    </div>
+
+    <button type="submit" class="btn btn-primary">@(!esEdicion ? "Registrar" : "Actualizar")</button>
+    @if (esEdicion) { <button type="button" class="btn btn-secondary" @onclick="Cancelar">Cancelar</button> }
+</EditForm>
+
+<table class="table mt-4">
+    <thead><tr><th>Nombre</th><th>Precio</th><th>Acciones</th></tr></thead>
+    <tbody>
+        @foreach (var m in lista)
+        {
+            <tr>
+                <td>@m.nombre</td>
+                <td>@m.precio</td>
+                <td class="fa fa-align-center">
+                    <button class="btn btn-sm btn-warning" @onclick="() => IniciarEdicion(m)">Editar</button>
+                    <button class="btn btn-sm btn-danger" @onclick="() => Eliminar(m.id_producto)">Eliminar</button>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    private ProductoModel producto = new();
+    private List<ProductoModel> lista = new();
+    private bool esEdicion = false;
+
+
+    private string mensaje = "";
+    private string tipoMensaje = ""; 
+
+    protected override async Task OnInitializedAsync() => await Cargar();
+
+    private async Task Cargar()
+    {
+        try
+        {
+            lista = await Http.GetFromJsonAsync<List<ProductoModel>>("http://localhost:3000/api/producto");
+        }
+        catch
+        {
+            mensaje = "Error al cargar productos";
+            tipoMensaje = "error";
+        }
+    }
+
+    private async Task Guardar()
+    {
+        try
+        {
+            HttpResponseMessage response;
+
+            if (esEdicion)
+            {
+                response = await Http.PutAsJsonAsync(
+                    $"http://localhost:3000/api/producto/{producto.id_producto}", producto);
+
+                mensaje = "producto actualizado correctamente";
+            }
+            else
+            {
+                response = await Http.PostAsJsonAsync(
+                    "http://localhost:3000/api/producto", producto);
+
+                mensaje = "producto registrado correctamente";
+            }
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var error = await response.Content.ReadAsStringAsync();
+                mensaje = $"Error: {error}";
+                tipoMensaje = "error";
+                return;
+            }
+
+            tipoMensaje = "success";
+
+            producto = new();
+            esEdicion = false;
+            await Cargar();
+        }
+        catch
+        {
+            mensaje = "Error en la operación";
+            tipoMensaje = "error";
+        }
+    }
+
+    private void IniciarEdicion(ProductoModel m)
+    {
+        producto = new ProductoModel
+        {
+            id_producto = m.id_producto,
+            nombre = m.nombre,
+            descripcion = m.descripcion,
+            precio = m.precio
+        };
+
+        esEdicion = true;
+        mensaje = "Editando producto...";
+        tipoMensaje = "info";
+    }
+
+    private void Cancelar()
+    {
+        producto = new();
+        esEdicion = false;
+        mensaje = "Edición cancelada";
+        tipoMensaje = "info";
+    }
+
+    private async Task Eliminar(int id)
+    {
+        try
+        {
+            var response = await Http.DeleteAsync($"http://localhost:3000/api/producto/{id}");
+
+            if (!response.IsSuccessStatusCode)
+            {
+                mensaje = "Error al eliminar";
+                tipoMensaje = "error";
+                return;
+            }
+
+            mensaje = "producto eliminado correctamente";
+            tipoMensaje = "success";
+
+            await Cargar();
+        }
+        catch
+        {
+            mensaje = "Error en la eliminación";
+            tipoMensaje = "error";
+        }
+    }
+}

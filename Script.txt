@@ -1,0 +1,133 @@
+CREATE DATABASE db_salerp;
+USE db_salerp;
+CREATE TABLE tbl_acceso (
+    id_acceso INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(50) NOT NULL,
+    apellido VARCHAR(50) NOT NULL,
+    correo VARCHAR(50) UNIQUE NOT NULL,
+    password VARCHAR(255) NOT NULL,
+    estado BOOLEAN NOT NULL,
+    fecha_creacion TIMESTAMP NOT NULL,
+    rol VARCHAR(100) NOT NULL
+);
+CREATE TABLE tbl_cliente (
+    id_cliente INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(50) NOT NULL,
+    apellido VARCHAR(50) NOT NULL,
+    tipo_documento ENUM('NIT','CC','CE') NOT NULL,
+    documento VARCHAR(10) UNIQUE NOT NULL,
+    telefono VARCHAR(20) NOT NULL,
+    direccion VARCHAR(150),
+    correo VARCHAR(100) NOT NULL,
+    fecha_registro TIMESTAMP NOT NULL
+);
+CREATE TABLE tbl_producto (
+    id_producto INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    descripcion TEXT NOT NULL,
+    precio DECIMAL(10,2) NOT NULL,
+    stock INT NOT NULL,
+    estado BOOLEAN NOT NULL,
+    fecha_registro TIMESTAMP NOT NULL
+);
+CREATE TABLE tbl_factura (
+    id_factura INT AUTO_INCREMENT PRIMARY KEY,
+    id_cliente INT NOT NULL,
+    fecha TIMESTAMP NOT NULL,
+    total DECIMAL(10,2) NOT NULL,
+    observacion VARCHAR(255),
+
+    FOREIGN KEY (id_cliente) REFERENCES tbl_cliente(id_cliente) ON DELETE CASCADE
+);
+CREATE TABLE tbl_detalle_factura (
+    id_detalle INT AUTO_INCREMENT PRIMARY KEY,
+    id_factura INT NOT NULL,
+    id_producto INT NOT NULL,
+    cantidad INT NOT NULL,
+    precio_unitario DECIMAL(10,2) NOT NULL,
+    subtotal DECIMAL(10,2) NOT NULL,
+
+    FOREIGN KEY (id_factura) REFERENCES tbl_factura(id_factura) ON DELETE CASCADE,
+    FOREIGN KEY (id_producto) REFERENCES tbl_producto(id_producto)
+);
+CREATE TABLE tbl_cotizacion (
+    id_cotizacion INT AUTO_INCREMENT PRIMARY KEY,
+    id_cliente INT NOT NULL,
+    fecha TIMESTAMP NOT NULL,
+    total DECIMAL(10,2) NOT NULL,
+    observacion VARCHAR(255),
+
+    FOREIGN KEY (id_cliente) REFERENCES tbl_cliente(id_cliente) ON DELETE CASCADE
+);
+CREATE TABLE tbl_detalle_cotizacion (
+    id_detalle INT AUTO_INCREMENT PRIMARY KEY,
+    id_cotizacion INT NOT NULL,
+    id_producto INT NOT NULL,
+    cantidad INT NOT NULL,
+    precio_unitario DECIMAL(10,2) NOT NULL,
+    subtotal DECIMAL(10,2) NOT NULL,
+
+    FOREIGN KEY (id_cotizacion) REFERENCES tbl_cotizacion(id_cotizacion) ON DELETE CASCADE,
+    FOREIGN KEY (id_producto) REFERENCES tbl_producto(id_producto)
+);
+CREATE TABLE tbl_contrato (
+    id_contrato INT AUTO_INCREMENT PRIMARY KEY,
+    id_cliente INT NOT NULL,
+    descripcion TEXT NOT NULL,
+    monto_total DECIMAL(10,2) NOT NULL,
+    saldo_pendiente DECIMAL(10,2) NOT NULL,
+    fecha_inicio DATE,
+    fecha_fin DATE,
+    observacion VARCHAR(255),
+
+    FOREIGN KEY (id_cliente) REFERENCES tbl_cliente(id_cliente) ON DELETE CASCADE
+);
+CREATE TABLE tbl_abono_contrato (
+    id_abono INT AUTO_INCREMENT PRIMARY KEY,
+    id_contrato INT NOT NULL,
+    monto DECIMAL(10,2) NOT NULL,
+    fecha TIMESTAMP NOT NULL,
+
+    FOREIGN KEY (id_contrato) REFERENCES tbl_contrato(id_contrato) ON DELETE CASCADE
+);
+CREATE TABLE tbl_maquinaria (
+    id_maquinaria INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    descripcion TEXT,
+    observacion VARCHAR(255),
+    fecha_registro TIMESTAMP NOT NULL
+);
+CREATE TABLE tbl_mantenimiento (
+    id_mantenimiento INT AUTO_INCREMENT PRIMARY KEY,
+    id_maquinaria INT NOT NULL,
+    descripcion TEXT,
+    fecha DATETIME NOT NULL,
+    costo DECIMAL(10,2) NOT NULL,
+
+    FOREIGN KEY (id_maquinaria) REFERENCES tbl_maquinaria(id_maquinaria) ON DELETE CASCADE
+);
+CREATE TABLE tbl_proveedor (
+    id_proveedor INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    telefono VARCHAR(20) NOT NULL,
+    direccion VARCHAR(150),
+    correo VARCHAR(100) NOT NULL
+);
+CREATE TABLE tbl_inventario_proveedor (
+    id_inventario INT AUTO_INCREMENT PRIMARY KEY,
+    id_proveedor INT NOT NULL,
+    id_producto INT NOT NULL,
+    cantidad INT NOT NULL,
+    precio_compra DECIMAL(10,2) NOT NULL,
+    fecha TIMESTAMP NOT NULL,
+
+    FOREIGN KEY (id_proveedor) REFERENCES tbl_proveedor(id_proveedor) ON DELETE CASCADE,
+    FOREIGN KEY (id_producto) REFERENCES tbl_producto(id_producto)
+);
+CREATE TABLE tbl_gasto (
+    id_gasto INT AUTO_INCREMENT PRIMARY KEY,
+    descripcion TEXT NOT NULL,
+    tipo ENUM('Servicio','Materia Prima','Nomina') NOT NULL
+    monto DECIMAL(10,2) NOT NULL,
+    fecha TIMESTAMP NOT NULL,
+);

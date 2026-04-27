@@ -1,0 +1,178 @@
+﻿@page "/clientes"
+@using salerp.DataModel
+@inject HttpClient Http
+@rendermode InteractiveServer
+<h3>Gestión de Clientes</h3>
+
+@if (!string.IsNullOrEmpty(mensaje))
+{
+    <div class="alert alert-info">
+        @mensaje
+    </div>
+}
+<EditForm Model="@cliente" OnValidSubmit="Guardar" FormName="ClienteForm">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="row mb-3">
+        <div class="col"><InputText class="form-control" @bind-Value="cliente.nombre" placeholder="Nombre" /></div>
+        <div class="col"><InputText class="form-control" @bind-Value="cliente.apellido" placeholder="Apellido" /></div>
+    </div>
+    
+    <div class="row mb-3">
+        <div class="col">
+            <InputSelect class="form-select" @bind-Value="cliente.tipo_documento">
+                <option value="">Tipo Documento...</option>
+                <option value="NIT">NIT</option>
+                <option value="CC">CC</option>
+                <option value="CE">CE</option>
+            </InputSelect>
+        </div>
+        <div class="col"><InputText class="form-control" @bind-Value="cliente.documento" placeholder="Documento" /></div>
+        <div class="col"><InputText class="form-control" @bind-Value="cliente.telefono" placeholder="Teléfono" /></div>
+    </div>
+
+    <div class="row mb-3">
+        <div class="col"><InputText class="form-control" @bind-Value="cliente.direccion" placeholder="Dirección" /></div>
+        <div class="col"><InputText class="form-control" @bind-Value="cliente.correo" placeholder="Correo" /></div>
+    </div>
+
+    <button type="submit" class="btn btn-primary">@(!esEdicion ? "Registrar" : "Actualizar")</button>
+    @if (esEdicion) { <button type="button" class="btn btn-secondary" @onclick="Cancelar">Cancelar</button> }
+</EditForm>
+
+<table class="table mt-4">
+    <thead><tr><th>Nombre</th><th>Doc</th><th>Acciones</th></tr></thead>
+    <tbody>
+        @foreach (var c in lista)
+        {
+            <tr>
+                <td>@c.nombre @c.apellido</td>
+                <td>@c.tipo_documento: @c.documento</td>
+                <td class="fa fa-align-center">
+                    <button class="btn btn-sm btn-warning" @onclick="() => IniciarEdicion(c)">Editar</button>
+                    <button class="btn btn-sm btn-danger" @onclick="() => Eliminar(c.id_cliente)">Eliminar</button>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    private ClienteModel cliente = new();
+    private List<ClienteModel> lista = new();
+    private bool esEdicion = false;
+
+
+    private string mensaje = "";
+    private string tipoMensaje = ""; 
+
+    protected override async Task OnInitializedAsync() => await Cargar();
+
+    private async Task Cargar()
+    {
+        try
+        {
+            lista = await Http.GetFromJsonAsync<List<ClienteModel>>("http://localhost:3000/api/cliente");
+        }
+        catch
+        {
+            mensaje = "Error al cargar clientes";
+            tipoMensaje = "error";
+        }
+    }
+
+    private async Task Guardar()
+    {
+        try
+        {
+            HttpResponseMessage response;
+
+            if (esEdicion)
+            {
+                response = await Http.PutAsJsonAsync(
+                    $"http://localhost:3000/api/cliente/{cliente.id_cliente}", cliente);
+
+                mensaje = "Cliente actualizado correctamente";
+            }
+            else
+            {
+                response = await Http.PostAsJsonAsync(
+                    "http://localhost:3000/api/cliente", cliente);
+
+                mensaje = "Cliente registrado correctamente";
+            }
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var error = await response.Content.ReadAsStringAsync();
+                mensaje = $"Error: {error}";
+                tipoMensaje = "error";
+                return;
+            }
+
+            tipoMensaje = "success";
+
+            cliente = new();
+            esEdicion = false;
+            await Cargar();
+        }
+        catch
+        {
+            mensaje = "Error en la operación";
+            tipoMensaje = "error";
+        }
+    }
+
+    private void IniciarEdicion(ClienteModel c)
+    {
+        cliente = new ClienteModel
+        {
+            id_cliente = c.id_cliente,
+            nombre = c.nombre,
+            apellido = c.apellido,
+            tipo_documento = c.tipo_documento,
+            documento = c.documento,
+            telefono = c.telefono,
+            direccion = c.direccion,
+            correo = c.correo
+        };
+
+        esEdicion = true;
+        mensaje = "Editando cliente...";
+        tipoMensaje = "info";
+    }
+
+    private void Cancelar()
+    {
+        cliente = new();
+        esEdicion = false;
+        mensaje = "Edición cancelada";
+        tipoMensaje = "info";
+    }
+
+    private async Task Eliminar(int id)
+    {
+        try
+        {
+            var response = await Http.DeleteAsync($"http://localhost:3000/api/cliente/{id}");
+
+            if (!response.IsSuccessStatusCode)
+            {
+                mensaje = "Error al eliminar";
+                tipoMensaje = "error";
+                return;
+            }
+
+            mensaje = "Cliente eliminado correctamente";
+            tipoMensaje = "success";
+
+            await Cargar();
+        }
+        catch
+        {
+            mensaje = "Error en la eliminación";
+            tipoMensaje = "error";
+        }
+    }
+}

@@ -1,0 +1,160 @@
+@page "/maquinaria"
+@using salerp.DataModel
+@inject HttpClient Http
+@rendermode InteractiveServer
+<h3>Gestión de maquinaria</h3>
+
+@if (!string.IsNullOrEmpty(mensaje))
+{
+    <div class="alert alert-info">
+        @mensaje
+    </div>
+}
+<EditForm Model="@maquinaria" OnValidSubmit="Guardar" FormName="MaquinariaForm">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="row mb-3">
+        <div class="col"><InputText class="form-control" @bind-Value="maquinaria.nombre" placeholder="Nombre" /></div>
+    </div>
+    
+    <div class="row mb-3">
+        <div class="col"><InputText class="form-control" @bind-Value="maquinaria.descripcion" placeholder="Descripcion" /></div>
+        <div class="col"><InputText class="form-control" @bind-Value="maquinaria.observacion" placeholder="Observacion" /></div>
+    </div>
+
+    <button type="submit" class="btn btn-primary">@(!esEdicion ? "Registrar" : "Actualizar")</button>
+    @if (esEdicion) { <button type="button" class="btn btn-secondary" @onclick="Cancelar">Cancelar</button> }
+</EditForm>
+
+<table class="table mt-4">
+    <thead><tr><th>Nombre</th><th>Descripcion</th><th>Acciones</th></tr></thead>
+    <tbody>
+        @foreach (var m in lista)
+        {
+            <tr>
+                <td>@m.nombre</td>
+                <td>@m.descripcion</td>
+                <td class="fa fa-align-center">
+                    <button class="btn btn-sm btn-warning" @onclick="() => IniciarEdicion(m)">Editar</button>
+                    <button class="btn btn-sm btn-danger" @onclick="() => Eliminar(m.id_maquinaria)">Eliminar</button>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    private MaquinariaModel maquinaria = new();
+    private List<MaquinariaModel> lista = new();
+    private bool esEdicion = false;
+
+
+    private string mensaje = "";
+    private string tipoMensaje = ""; 
+
+    protected override async Task OnInitializedAsync() => await Cargar();
+
+    private async Task Cargar()
+    {
+        try
+        {
+            lista = await Http.GetFromJsonAsync<List<MaquinariaModel>>("http://localhost:3000/api/maquinaria");
+        }
+        catch
+        {
+            mensaje = "Error al cargar maquinarias";
+            tipoMensaje = "error";
+        }
+    }
+
+    private async Task Guardar()
+    {
+        try
+        {
+            HttpResponseMessage response;
+
+            if (esEdicion)
+            {
+                response = await Http.PutAsJsonAsync(
+                    $"http://localhost:3000/api/maquinaria/{maquinaria.id_maquinaria}", maquinaria);
+
+                mensaje = "maquinaria actualizado correctamente";
+            }
+            else
+            {
+                response = await Http.PostAsJsonAsync(
+                    "http://localhost:3000/api/maquinaria", maquinaria);
+
+                mensaje = "maquinaria registrado correctamente";
+            }
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var error = await response.Content.ReadAsStringAsync();
+                mensaje = $"Error: {error}";
+                tipoMensaje = "error";
+                return;
+            }
+
+            tipoMensaje = "success";
+
+            maquinaria = new();
+            esEdicion = false;
+            await Cargar();
+        }
+        catch
+        {
+            mensaje = "Error en la operación";
+            tipoMensaje = "error";
+        }
+    }
+
+    private void IniciarEdicion(MaquinariaModel m)
+    {
+        maquinaria = new MaquinariaModel
+        {
+            id_maquinaria = m.id_maquinaria,
+            nombre = m.nombre,
+            descripcion = m.descripcion,
+            observacion = m.observacion
+        };
+
+        esEdicion = true;
+        mensaje = "Editando maquinaria...";
+        tipoMensaje = "info";
+    }
+
+    private void Cancelar()
+    {
+        maquinaria = new();
+        esEdicion = false;
+        mensaje = "Edición cancelada";
+        tipoMensaje = "info";
+    }
+
+    private async Task Eliminar(int id)
+    {
+        try
+        {
+            var response = await Http.DeleteAsync($"http://localhost:3000/api/maquinaria/{id}");
+
+            if (!response.IsSuccessStatusCode)
+            {
+                mensaje = "Error al eliminar";
+                tipoMensaje = "error";
+                return;
+            }
+
+            mensaje = "maquinaria eliminado correctamente";
+            tipoMensaje = "success";
+
+            await Cargar();
+        }
+        catch
+        {
+            mensaje = "Error en la eliminación";
+            tipoMensaje = "error";
+        }
+    }
+}
