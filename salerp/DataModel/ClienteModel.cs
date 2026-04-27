@@ -9,7 +9,7 @@ namespace salerp.DataModel
 
         [JsonPropertyName("nombre")]
         [Required(ErrorMessage = "Campo obligatorio")] 
-        public string nombre { get; set; } = string.Empty;
+        public string nombre { get; set; } = string.Empty; //nombre
 
         [JsonPropertyName("apellido")]
         [Required(ErrorMessage = "Campo obligatorio")] 
